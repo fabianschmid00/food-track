@@ -36,14 +36,14 @@ const en = {
   log_search_placeholder: 'e.g. chicken breast, apple, yogurt…',
   log_search_go:       'Go',
   log_search_loading:  '…',
-  log_barcode_title:   'Enter barcode',
+  log_barcode_title:   'Scan barcode',
   log_barcode_prompt:  'Enter barcode number:',
   log_no_results:      'No results found. Try different keywords.',
   log_search_failed:   'Search failed. Check your connection.',
   log_barcode_not_found: 'Barcode not found',
   log_barcode_failed:  'Barcode lookup failed.',
-  log_recent_label:    'Recent / saved foods',
-  log_recent_empty:    'Search above — results from USDA (generic foods) and OpenFoodFacts (packaged products) will appear here.',
+  log_recent_label:    'Recent & frequent',
+  log_recent_empty:    'Foods you log show up here, so the next time is one tap.',
   log_custom_subtitle: 'Add a custom food to your local database',
   log_field_name:      'Name *',
   log_field_brand:     'Brand',
@@ -118,7 +118,7 @@ const en = {
   settings_usda_warn:    'Without a key, only OpenFoodFacts will be searched.',
   settings_bls_key:      'BLS API Key',
   settings_bls_ph:       'Leave blank to skip BLS search',
-  settings_ai:           'AI Image Analysis',
+  settings_ai:           'AI (photo and text)',
   settings_ai_desc:      'Required for the AI camera feature. Free key at aistudio.google.com → Get API Key.',
   settings_gemini_key:   'Gemini API Key',
   settings_gemini_ph:    'AIza…',
@@ -135,6 +135,43 @@ const en = {
   settings_about_line5:  'AI analysis: Google Gemini',
   settings_unit_kcal:    'kcal',
   settings_unit_g:       'g',
+  settings_models_load:   'Show available models',
+  settings_models_loaded: (n: number) => `${n} models. Tap one to use it.`,
+  settings_models_failed: 'Could not load the model list.',
+  settings_grounding:     'Take nutrition values from the BLS table',
+  settings_grounding_desc: "For text descriptions: the AI names the food and the amount; calories and macros come from the German BLS table when it has a matching entry. Costs one extra short request. Photos always use the AI's own values.",
+
+  // Day view, editing, dates
+  day_title:        'Day',
+  day_prev:         'Previous day',
+  day_next:         'Next day',
+  day_empty:        'Nothing logged on this day',
+  entry_save:       'Save',
+  log_date_banner:  (day: string) => `Logging to ${day}`,
+  log_date_today:   'Switch to today',
+  log_recent_badge: 'Recent',
+  log_recent_hint:  (n: number, g: number) => `${n}× logged · last ${g} g`,
+
+  // Barcode scanner
+  scan_title:     'Scan barcode',
+  scan_hint:      'Hold the barcode on the red line',
+  scan_starting:  'Starting camera…',
+  scan_manual:    'Or type the number',
+  scan_lookup:    'Look up',
+  scan_no_camera: 'The camera is not available. Type the barcode number instead.',
+
+  // AI results
+  ai_estimated:         'AI estimate, no database match',
+  cam_hint_placeholder: 'Optional hint, e.g. "cooked with butter"',
+  cam_weight_placeholder: 'Total weight of the food (optional)',
+  cam_weight_note:      'Weighing the food without the plate is the biggest accuracy gain: the AI is good at recognising food and much worse at judging how much there is.',
+
+  // Backup
+  history_import:      '📤 Import Backup (JSON)',
+  history_backup_note: 'The export contains your log, foods and goals. API keys are never included.',
+  import_done:         (logs: number, foods: number) => `Imported ${logs} log entries and ${foods} foods.`,
+  import_nothing:      'Everything in this file is already here.',
+  import_failed:       'This file is not a Food Tracker backup.',
 }
 
 const de: Record<keyof typeof en, string | ((...args: never[]) => string)> = {
@@ -168,14 +205,14 @@ const de: Record<keyof typeof en, string | ((...args: never[]) => string)> = {
   log_search_placeholder: 'z.B. Hähnchenbrust, Apfel, Joghurt…',
   log_search_go:       'Los',
   log_search_loading:  '…',
-  log_barcode_title:   'Barcode eingeben',
+  log_barcode_title:   'Barcode scannen',
   log_barcode_prompt:  'Barcode-Nummer eingeben:',
   log_no_results:      'Keine Ergebnisse. Versuche andere Suchbegriffe.',
   log_search_failed:   'Suche fehlgeschlagen. Verbindung prüfen.',
   log_barcode_not_found: 'Barcode nicht gefunden',
   log_barcode_failed:  'Barcode-Suche fehlgeschlagen.',
-  log_recent_label:    'Zuletzt / gespeicherte Lebensmittel',
-  log_recent_empty:    'Suche oben — Ergebnisse aus BLS (Zutaten) und OpenFoodFacts (Produkte) erscheinen hier.',
+  log_recent_label:    'Zuletzt & häufig',
+  log_recent_empty:    'Erfasste Lebensmittel erscheinen hier, damit es beim nächsten Mal nur ein Tipp ist.',
   log_custom_subtitle: 'Eigenes Lebensmittel zur lokalen Datenbank hinzufügen',
   log_field_name:      'Name *',
   log_field_brand:     'Marke',
@@ -250,7 +287,7 @@ const de: Record<keyof typeof en, string | ((...args: never[]) => string)> = {
   settings_usda_warn:    'Ohne Schlüssel wird nur OpenFoodFacts durchsucht.',
   settings_bls_key:      'BLS API-Schlüssel',
   settings_bls_ph:       'Leer lassen, um BLS zu überspringen',
-  settings_ai:           'KI-Bildanalyse',
+  settings_ai:           'KI (Foto und Text)',
   settings_ai_desc:      'Für die KI-Kamerafunktion erforderlich. Kostenloser Schlüssel unter aistudio.google.com → API-Schlüssel abrufen.',
   settings_gemini_key:   'Gemini API-Schlüssel',
   settings_gemini_ph:    'AIza…',
@@ -267,6 +304,43 @@ const de: Record<keyof typeof en, string | ((...args: never[]) => string)> = {
   settings_about_line5:  'KI-Analyse: Google Gemini',
   settings_unit_kcal:    'kcal',
   settings_unit_g:       'g',
+  settings_models_load:   'Verfügbare Modelle anzeigen',
+  settings_models_loaded: (n: number) => `${n} Modelle. Zum Auswählen antippen.`,
+  settings_models_failed: 'Modellliste konnte nicht geladen werden.',
+  settings_grounding:     'Nährwerte aus der BLS-Tabelle übernehmen',
+  settings_grounding_desc: 'Für Textbeschreibungen: Die KI benennt Lebensmittel und Menge; Kalorien und Makros kommen aus der BLS-Tabelle, wenn es dort einen passenden Eintrag gibt. Kostet eine zusätzliche kurze Anfrage. Fotos nutzen immer die Werte der KI.',
+
+  // Day view, editing, dates
+  day_title:        'Tag',
+  day_prev:         'Vorheriger Tag',
+  day_next:         'Nächster Tag',
+  day_empty:        'An diesem Tag wurde nichts erfasst',
+  entry_save:       'Speichern',
+  log_date_banner:  (day: string) => `Eintrag für ${day}`,
+  log_date_today:   'Zu heute wechseln',
+  log_recent_badge: 'Zuletzt',
+  log_recent_hint:  (n: number, g: number) => `${n}× erfasst · zuletzt ${g} g`,
+
+  // Barcode scanner
+  scan_title:     'Barcode scannen',
+  scan_hint:      'Barcode auf die rote Linie halten',
+  scan_starting:  'Kamera startet…',
+  scan_manual:    'Oder Nummer eintippen',
+  scan_lookup:    'Suchen',
+  scan_no_camera: 'Die Kamera ist nicht verfügbar. Bitte die Barcode-Nummer eintippen.',
+
+  // AI results
+  ai_estimated:         'KI-Schätzung, kein Datenbanktreffer',
+  cam_hint_placeholder: 'Optionaler Hinweis, z. B. „in Butter gebraten“',
+  cam_weight_placeholder: 'Gesamtgewicht des Essens (optional)',
+  cam_weight_note:      'Das Essen ohne Teller zu wiegen bringt am meisten Genauigkeit: Die KI erkennt Lebensmittel gut, schätzt Mengen aber deutlich schlechter.',
+
+  // Backup
+  history_import:      '📤 Backup importieren (JSON)',
+  history_backup_note: 'Der Export enthält Protokoll, Lebensmittel und Ziele. API-Schlüssel sind nie enthalten.',
+  import_done:         (logs: number, foods: number) => `${logs} Einträge und ${foods} Lebensmittel importiert.`,
+  import_nothing:      'Alles aus dieser Datei ist bereits vorhanden.',
+  import_failed:       'Diese Datei ist kein Food-Tracker-Backup.',
 }
 
 const translations: Record<Lang, typeof en> = { en, de: de as typeof en }

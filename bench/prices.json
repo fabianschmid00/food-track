@@ -1,0 +1,53 @@
+{
+ "note": "USD per 1M tokens, paid tier, text and image input. Output price includes thinking tokens. Read from the Gemini API pricing page on 2026-12-26; check https://ai.google.dev/gemini-api/docs/pricing before relying on them. The flash-lite and gemini-3-flash-preview rows came from a summarised part of that page.",
+ "models": {
+  "gemini-3.8-flash": {
+   "input": 0.75,
+   "output": 3.75,
+   "from_2027_01_01": {
+    "input": 1.5,
+    "output": 7.5
+   }
+  },
+  "gemini-3.6-flash": {
+   "input": 0.75,
+   "output": 3.75,
+   "from_2027_01_01": {
+    "input": 1.5,
+    "output": 7.5
+   }
+  },
+  "gemini-3.5-flash-lite": {
+   "input": 0.3,
+   "output": 2.5
+  },
+  "gemini-3.1-flash-lite": {
+   "input": 0.25,
+   "output": 1.5
+  },
+  "gemini-3-flash-preview": {
+   "input": 0.5,
+   "output": 3
+  },
+  "gemini-helium": {
+   "input": 1.5,
+   "output": 7.5
+  },
+  "gemini-4-hydrogen": {
+   "input": 1.5,
+   "output": 7.5
+  },
+  "gemini-4-neon": {
+   "input": 3,
+   "output": 15
+  },
+  "gemini-4-carbon": {
+   "input": 4,
+   "output": 20
+  },
+  "gemini-3.1-pro-preview": {
+   "input": 2,
+   "output": 12
+  }
+ }
+}

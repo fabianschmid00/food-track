@@ -1,20 +1,25 @@
 import { useState, useRef } from 'react'
-import { estimateFromImage, fileToBase64, DEFAULT_MODEL, type GeminiEstimate } from '../lib/gemini'
-import { getGeminiKey, getSetting, addLogEntry } from '../lib/db'
+import { estimateMeal, logEstimates, type EditableEstimate } from '../lib/ai'
+import { MissingKeyError } from '../lib/gemini'
+import { prepareImage } from '../lib/image'
+import { todayString } from '../lib/db'
+import EstimateList from '../components/EstimateList'
+import DateBanner from '../components/DateBanner'
 import { useI18n } from '../lib/i18n'
 
 interface Props {
+  /** The day the items are logged to */
+  date: string
+  onDateChange: (date: string) => void
   onDone: () => void
 }
 
-interface EditableEstimate extends GeminiEstimate {
-  selected: boolean
-}
-
-export default function CameraScreen({ onDone }: Props) {
+export default function CameraScreen({ date, onDateChange, onDone }: Props) {
   const { t, lang } = useI18n()
   const [preview, setPreview] = useState<string | null>(null)
   const [file, setFile] = useState<File | null>(null)
+  const [hint, setHint] = useState('')
+  const [weight, setWeight] = useState('')
   const [estimates, setEstimates] = useState<EditableEstimate[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -22,9 +27,19 @@ export default function CameraScreen({ onDone }: Props) {
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
+    e.target.value = ''   // so picking the same photo again fires a change
     if (!f) return
+    if (preview) URL.revokeObjectURL(preview)
     setFile(f)
     setPreview(URL.createObjectURL(f))
+    setEstimates([])
+    setError('')
+  }
+
+  function clearPhoto() {
+    if (preview) URL.revokeObjectURL(preview)
+    setPreview(null)
+    setFile(null)
     setEstimates([])
     setError('')
   }
@@ -34,52 +49,23 @@ export default function CameraScreen({ onDone }: Props) {
     setLoading(true)
     setError('')
     try {
-      const [apiKey, model] = await Promise.all([
-        getGeminiKey(),
-        getSetting('gemini_model').then(v => String(v || DEFAULT_MODEL)),
-      ])
-      const { base64, mimeType } = await fileToBase64(file)
-      const results = await estimateFromImage(apiKey, base64, mimeType, lang, model)
-      if (results.length === 0) {
-        setError(t.cam_no_food)
-      } else {
-        setEstimates(results.map(r => ({ ...r, selected: true })))
-      }
+      const image = await prepareImage(file)
+      const results = await estimateMeal({ image, text: hint.trim() || undefined, totalWeightG: Number(weight) > 0 ? Number(weight) : undefined }, lang)
+      if (results.length === 0) setError(t.cam_no_food)
+      else setEstimates(results.map(r => ({ ...r, selected: true })))
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
-      setError(msg.includes('No Gemini') ? t.cam_no_key : msg)
+      setError(err instanceof MissingKeyError ? t.cam_no_key : err instanceof Error ? err.message : String(err))
     } finally {
       setLoading(false)
     }
   }
 
-  function toggleItem(i: number) {
-    setEstimates(prev => prev.map((e, idx) => idx === i ? { ...e, selected: !e.selected } : e))
-  }
-
-  function updateQty(i: number, val: string) {
-    const g = Number(val)
-    setEstimates(prev => prev.map((e, idx) => idx === i ? { ...e, quantity_g: isNaN(g) ? e.quantity_g : g } : e))
-  }
-
   async function handleLog() {
-    const selected = estimates.filter(e => e.selected && e.quantity_g > 0)
-    for (const item of selected) {
-      await addLogEntry({
-        food_name: item.name,
-        calories_per_100g: item.calories_per_100g,
-        protein_per_100g: item.protein_per_100g,
-        carbs_per_100g: item.carbs_per_100g,
-        fat_per_100g: item.fat_per_100g,
-        quantity_g: item.quantity_g,
-        source: 'ai',
-        ai_note: `AI estimate: ${item.quantity_desc}`,
-      })
-    }
+    await logEstimates(estimates, date, 'photo')
     onDone()
   }
 
-  const selectedCount = estimates.filter(e => e.selected).length
+  const selectedCount = estimates.filter(e => e.selected && e.quantity_g > 0).length
 
   return (
     <div className="px-4 pt-6 pb-4 space-y-4">
@@ -87,6 +73,8 @@ export default function CameraScreen({ onDone }: Props) {
         <button onClick={onDone} className="text-slate-400 hover:text-white text-2xl">←</button>
         <h1 className="text-xl font-bold">{t.cam_title}</h1>
       </div>
+
+      <DateBanner date={date} onToday={() => onDateChange(todayString())} />
 
       <p className="text-slate-400 text-sm">{t.cam_subtitle}</p>
 
@@ -113,7 +101,7 @@ export default function CameraScreen({ onDone }: Props) {
           <div className="relative">
             <img src={preview} alt="Food preview" className="w-full rounded-2xl object-cover max-h-64" />
             <button
-              onClick={() => { setPreview(null); setFile(null); setEstimates([]); setError('') }}
+              onClick={clearPhoto}
               className="absolute top-2 right-2 bg-black/60 text-white rounded-full w-8 h-8 flex items-center justify-center"
             >
               ×
@@ -121,12 +109,36 @@ export default function CameraScreen({ onDone }: Props) {
           </div>
 
           {estimates.length === 0 && !loading && (
-            <button
-              onClick={handleAnalyse}
-              className="w-full bg-green-600 hover:bg-green-500 py-3 rounded-xl font-semibold transition"
-            >
-              {t.cam_analyse}
-            </button>
+            <>
+              <input
+                type="text"
+                value={hint}
+                onChange={e => setHint(e.target.value)}
+                placeholder={t.cam_hint_placeholder}
+                className="w-full bg-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-green-500"
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    value={weight}
+                    onChange={e => setWeight(e.target.value)}
+                    placeholder={t.cam_weight_placeholder}
+                    className="flex-1 min-w-0 bg-slate-800 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-green-500"
+                  />
+                  <span className="text-slate-400 text-sm">g</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">{t.cam_weight_note}</p>
+              </div>
+              <button
+                onClick={handleAnalyse}
+                className="w-full bg-green-600 hover:bg-green-500 py-3 rounded-xl font-semibold transition"
+              >
+                {t.cam_analyse}
+              </button>
+            </>
           )}
 
           {loading && (
@@ -138,7 +150,7 @@ export default function CameraScreen({ onDone }: Props) {
 
           {error && (
             <div className="bg-red-900/30 border border-red-700 rounded-xl px-4 py-3">
-              <p className="text-red-300 text-sm">{error}</p>
+              <p className="text-red-300 text-sm break-words">{error}</p>
               <button onClick={() => fileRef.current?.click()} className="text-red-400 underline text-sm mt-1">
                 {t.cam_try_again}
               </button>
@@ -148,40 +160,7 @@ export default function CameraScreen({ onDone }: Props) {
           {estimates.length > 0 && (
             <div className="space-y-3">
               <p className="font-semibold text-slate-300">{t.cam_review}</p>
-              {estimates.map((item, i) => {
-                const cal = Math.round(item.calories_per_100g * item.quantity_g / 100)
-                return (
-                  <div
-                    key={i}
-                    onClick={() => toggleItem(i)}
-                    className={`bg-slate-800 rounded-xl px-4 py-3 border-2 cursor-pointer transition
-                      ${item.selected ? 'border-green-500' : 'border-transparent opacity-50'}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <p className="font-medium">{item.name}</p>
-                        <p className="text-xs text-slate-400 mb-2">{item.quantity_desc}</p>
-                        <p className="text-xs text-slate-400">
-                          {item.calories_per_100g} kcal/100g · P {item.protein_per_100g}g · C {item.carbs_per_100g}g · F {item.fat_per_100g}g
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-green-400 font-bold">{cal} kcal</p>
-                      </div>
-                    </div>
-                    <div className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                      <label className="text-xs text-slate-400">{t.cam_qty_label}</label>
-                      <input
-                        type="number"
-                        value={item.quantity_g}
-                        onChange={e => updateQty(i, e.target.value)}
-                        className="w-20 bg-slate-700 rounded-lg px-2 py-1 text-sm text-center"
-                        min="1"
-                      />
-                    </div>
-                  </div>
-                )
-              })}
+              <EstimateList items={estimates} onChange={setEstimates} />
 
               <button
                 onClick={() => fileRef.current?.click()}

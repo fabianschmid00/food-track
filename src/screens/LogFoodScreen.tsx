@@ -1,13 +1,21 @@
-import { useState, useRef } from 'react'
-import { db, addLogEntry, getSetting, getGeminiKey } from '../lib/db'
+import { useState } from 'react'
+import { db, addLogEntry, getSetting, getRecentLogs, todayString } from '../lib/db'
 import { searchAll, lookupBarcodeAll, type FoodResult } from '../lib/search'
-import { estimateFromText, DEFAULT_MODEL, type GeminiEstimate } from '../lib/gemini'
+import { estimateMeal, logEstimates, type EditableEstimate } from '../lib/ai'
+import { MissingKeyError } from '../lib/gemini'
+import { recentFoods, type RecentFood } from '../lib/recent'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useI18n } from '../lib/i18n'
 import type { Food } from '../lib/db'
+import QuantityModal from '../components/QuantityModal'
+import BarcodeScanner from '../components/BarcodeScanner'
+import EstimateList from '../components/EstimateList'
+import DateBanner from '../components/DateBanner'
 
 interface Props {
+  /** The day the entries are logged to */
   date: string
+  onDateChange: (date: string) => void
   onDone: () => void
 }
 
@@ -26,10 +34,19 @@ function SourceBadge({ label }: { label: string }) {
   return <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${cls}`}>{label}</span>
 }
 
-type FoodItem = FoodResult | (Food & { key: string; sourceLabel: string })
+type FoodItem = (FoodResult | (Food & { key: string; sourceLabel: string })) & {
+  /** Amount offered when the quantity dialog opens */
+  defaultQty?: number
+  /** Extra line under the name, e.g. how often it was logged */
+  hint?: string
+}
 
 function toFoodItem(f: Food, myFoodsLabel: string): FoodItem {
   return { ...f, key: `local:${f.id}`, source: 'local', sourceLabel: myFoodsLabel }
+}
+
+function recentToFoodItem(r: RecentFood, label: string, hint: string): FoodItem {
+  return { ...r, key: `recent:${r.key}`, source: 'recent', sourceLabel: label, defaultQty: r.last_quantity_g, hint }
 }
 
 function ProductCard({ p, onAdd }: { p: FoodItem; onAdd: (p: FoodItem) => void }) {
@@ -42,6 +59,7 @@ function ProductCard({ p, onAdd }: { p: FoodItem; onAdd: (p: FoodItem) => void }
           <SourceBadge label={p.sourceLabel} />
         </div>
         {p.brand && <p className="text-xs text-slate-400 truncate">{p.brand}</p>}
+        {p.hint && <p className="text-xs text-slate-500 truncate">{p.hint}</p>}
         <p className="text-xs text-slate-400 mt-0.5">
           {p.calories_per_100g} kcal · P {p.protein_per_100g}g · C {p.carbs_per_100g}g · F {p.fat_per_100g}g
           <span className="text-slate-500"> {t.log_per_100g}</span>
@@ -51,134 +69,8 @@ function ProductCard({ p, onAdd }: { p: FoodItem; onAdd: (p: FoodItem) => void }
         onClick={() => onAdd(p)}
         className="bg-green-600 hover:bg-green-500 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition shrink-0"
       >
-        {/* "Add" is the same in both languages contextually, but use t key anyway */}
         +
       </button>
-    </div>
-  )
-}
-
-interface QuantityModalProps {
-  item: FoodItem
-  onConfirm: (qty: number) => void
-  onCancel: () => void
-}
-
-
-const PRESETS = [50, 100, 150, 200, 300]
-
-function QuantityModal({ item, onConfirm, onCancel }: QuantityModalProps) {
-  const { t } = useI18n()
-  const [qty, setQty] = useState(100)
-  const [editing, setEditing] = useState(false)
-  const [raw, setRaw] = useState('100')
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const g   = qty
-  const cal = g > 0 ? Math.round(item.calories_per_100g * g / 100) : 0
-
-  function step(delta: number) {
-    setQty(prev => Math.max(1, prev + delta))
-  }
-
-  function commitEdit() {
-    const v = parseInt(raw, 10)
-    if (!isNaN(v) && v > 0) setQty(v)
-    else setRaw(String(qty))
-    setEditing(false)
-  }
-
-  return (
-    <div className="fixed inset-0 bg-black/70 z-[100] flex items-end justify-center" onClick={onCancel}>
-      <div
-        className="w-full max-w-lg bg-slate-800 rounded-t-2xl p-6 pb-safe space-y-4"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)' }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div>
-          <h3 className="font-bold text-lg truncate">{item.name}</h3>
-          {item.brand && <p className="text-sm text-slate-400">{item.brand}</p>}
-        </div>
-
-        {/* Preset chips */}
-        <div className="flex gap-2 flex-wrap">
-          {PRESETS.map(p => (
-            <button
-              key={p}
-              onClick={() => { setQty(p); setEditing(false) }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition
-                ${qty === p ? 'bg-green-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}`}
-            >
-              {p}g
-            </button>
-          ))}
-        </div>
-
-        {/* Stepper row */}
-        <div>
-          <label className="text-sm text-slate-400 block mb-2">{t.log_qty_label}</label>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => step(-10)}
-              className="w-12 h-12 bg-slate-700 hover:bg-slate-600 rounded-xl text-xl font-bold transition"
-            >−</button>
-            <button
-              onClick={() => step(-1)}
-              className="w-10 h-10 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-bold transition"
-            >-1</button>
-
-            {editing ? (
-              <input
-                ref={inputRef}
-                type="number"
-                value={raw}
-                onChange={e => setRaw(e.target.value)}
-                onBlur={commitEdit}
-                onKeyDown={e => e.key === 'Enter' && commitEdit()}
-                className="flex-1 bg-slate-700 rounded-xl px-3 py-2 text-xl font-bold text-center outline-none focus:ring-2 focus:ring-green-500"
-                min="1"
-                autoFocus
-              />
-            ) : (
-              <button
-                onClick={() => { setRaw(String(qty)); setEditing(true) }}
-                className="flex-1 bg-slate-700 rounded-xl px-3 py-2 text-xl font-bold text-center"
-              >
-                {qty}g
-              </button>
-            )}
-
-            <button
-              onClick={() => step(1)}
-              className="w-10 h-10 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-bold transition"
-            >+1</button>
-            <button
-              onClick={() => step(10)}
-              className="w-12 h-12 bg-slate-700 hover:bg-slate-600 rounded-xl text-xl font-bold transition"
-            >+</button>
-          </div>
-        </div>
-
-        {g > 0 && (
-          <p className="text-center text-slate-300">
-            <span className="text-2xl font-bold text-green-400">{cal}</span> kcal ·
-            P {Math.round(item.protein_per_100g * g / 100)}g ·
-            C {Math.round(item.carbs_per_100g * g / 100)}g ·
-            F {Math.round(item.fat_per_100g * g / 100)}g
-          </p>
-        )}
-
-        <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 bg-slate-700 py-3 rounded-xl font-semibold">{t.log_cancel}</button>
-          <button
-            onClick={() => g > 0 && onConfirm(g)}
-            disabled={!(g > 0)}
-            className="flex-1 bg-green-600 hover:bg-green-500 disabled:opacity-50 py-3 rounded-xl font-semibold transition"
-          >
-            {t.log_log_it}
-          </button>
-        </div>
-      </div>
     </div>
   )
 }
@@ -194,7 +86,7 @@ async function getApiKeys(): Promise<Record<string, string>> {
   }
 }
 
-export default function LogFoodScreen({ onDone }: Props) {
+export default function LogFoodScreen({ date, onDateChange, onDone }: Props) {
   const { t, lang } = useI18n()
   const [tab, setTab]         = useState<Tab>('search')
   const [query, setQuery]     = useState('')
@@ -210,9 +102,11 @@ export default function LogFoodScreen({ onDone }: Props) {
   const [chatInput, setChatInput]       = useState('')
   const [chatLoading, setChatLoading]   = useState(false)
   const [chatError, setChatError]       = useState('')
-  const [chatItems, setChatItems]       = useState<(GeminiEstimate & { selected: boolean })[]>([])
+  const [chatItems, setChatItems]       = useState<EditableEstimate[]>([])
+  const [scanning, setScanning]         = useState(false)
 
   const customFoods = useLiveQuery(() => db.foods.orderBy('name').toArray(), [])
+  const recents = useLiveQuery(async () => recentFoods(await getRecentLogs()), []) ?? []
 
   const myFoodsLabel = t.log_my_foods_label
 
@@ -232,9 +126,10 @@ export default function LogFoodScreen({ onDone }: Props) {
     }
   }
 
-  async function handleBarcodeScan() {
-    const code = prompt(t.log_barcode_prompt)
-    if (!code) return
+  async function handleBarcode(code: string) {
+    setScanning(false)
+    setQuery('')
+    setResults([])
     setLoading(true)
     setError('')
     try {
@@ -242,6 +137,7 @@ export default function LogFoodScreen({ onDone }: Props) {
       const product = await lookupBarcodeAll(code.trim(), { apiKeys, language: lang })
       if (product) {
         setResults([product])
+        setPending(product)   // straight to the amount: one scan, one tap
       } else {
         setError(t.log_barcode_not_found)
       }
@@ -263,7 +159,7 @@ export default function LogFoodScreen({ onDone }: Props) {
       fat_per_100g: pending.fat_per_100g,
       quantity_g: qty,
       source: 'search',
-    })
+    }, date)
 
     const barcode = (pending as FoodResult).barcode
     if (barcode) {
@@ -310,38 +206,22 @@ export default function LogFoodScreen({ onDone }: Props) {
     setChatError('')
     setChatItems([])
     try {
-      const [apiKey, model] = await Promise.all([
-        getGeminiKey(),
-        getSetting('gemini_model').then(v => String(v || DEFAULT_MODEL)),
-      ])
-      const results = await estimateFromText(apiKey, chatInput.trim(), lang, model)
+      const results = await estimateMeal({ text: chatInput.trim() }, lang)
       if (results.length === 0) {
         setChatError(t.log_chat_no_results)
       } else {
         setChatItems(results.map(r => ({ ...r, selected: true })))
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
-      setChatError(msg.includes('No Gemini') ? t.log_chat_no_key : t.log_chat_failed)
+      const detail = err instanceof Error ? err.message : String(err)
+      setChatError(err instanceof MissingKeyError ? t.log_chat_no_key : `${t.log_chat_failed} ${detail}`)
     } finally {
       setChatLoading(false)
     }
   }
 
   async function handleChatLog() {
-    const selected = chatItems.filter(e => e.selected && e.quantity_g > 0)
-    for (const item of selected) {
-      await addLogEntry({
-        food_name: item.name,
-        calories_per_100g: item.calories_per_100g,
-        protein_per_100g: item.protein_per_100g,
-        carbs_per_100g: item.carbs_per_100g,
-        fat_per_100g: item.fat_per_100g,
-        quantity_g: item.quantity_g,
-        source: 'ai',
-        ai_note: `AI chat: ${item.quantity_desc}`,
-      })
-    }
+    await logEstimates(chatItems, date, 'chat')
     onDone()
   }
 
@@ -365,6 +245,8 @@ export default function LogFoodScreen({ onDone }: Props) {
         <h1 className="text-xl font-bold">{t.log_title}</h1>
       </div>
 
+      <DateBanner date={date} onToday={() => onDateChange(todayString())} />
+
       <div className="flex bg-slate-800 rounded-xl p-1 gap-1">
         {(['search', 'chat', 'custom'] as Tab[]).map(tab_ => (
           <button
@@ -387,7 +269,7 @@ export default function LogFoodScreen({ onDone }: Props) {
               value={query}
               onChange={e => setQuery(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              className="flex-1 bg-slate-800 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-green-500"
+              className="flex-1 min-w-0 bg-slate-800 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-green-500"
             />
             <button
               onClick={handleSearch}
@@ -397,7 +279,7 @@ export default function LogFoodScreen({ onDone }: Props) {
               {loading ? t.log_search_loading : t.log_search_go}
             </button>
             <button
-              onClick={handleBarcodeScan}
+              onClick={() => setScanning(true)}
               className="bg-slate-700 hover:bg-slate-600 px-3 rounded-xl transition text-xl"
               title={t.log_barcode_title}
             >
@@ -415,13 +297,17 @@ export default function LogFoodScreen({ onDone }: Props) {
             <ProductCard key={p.key} p={p} onAdd={p => setPending(p)} />
           ))}
 
-          {!query && (
+          {!query && results.length === 0 && (
             <div className="space-y-2">
               <p className="text-slate-500 text-xs uppercase tracking-wide font-semibold">{t.log_recent_label}</p>
-              {(customFoods ?? []).slice(-10).reverse().map(f => (
-                <ProductCard key={`recent-${f.id}`} p={toFoodItem(f, myFoodsLabel)} onAdd={p => setPending(p)} />
+              {recents.map(r => (
+                <ProductCard
+                  key={r.key}
+                  p={recentToFoodItem(r, t.log_recent_badge, t.log_recent_hint(r.count, r.last_quantity_g))}
+                  onAdd={p => setPending(p)}
+                />
               ))}
-              {(customFoods ?? []).length === 0 && (
+              {recents.length === 0 && (
                 <p className="text-slate-500 text-sm text-center py-4">{t.log_recent_empty}</p>
               )}
             </div>
@@ -490,41 +376,7 @@ export default function LogFoodScreen({ onDone }: Props) {
           {chatItems.length > 0 && (
             <div className="space-y-3">
               <p className="text-slate-400 text-sm font-semibold">{t.log_chat_review}</p>
-              {chatItems.map((item, i) => {
-                const cal = Math.round(item.calories_per_100g * item.quantity_g / 100)
-                return (
-                  <div
-                    key={i}
-                    onClick={() => setChatItems(prev => prev.map((e, idx) => idx === i ? { ...e, selected: !e.selected } : e))}
-                    className={`bg-slate-800 rounded-xl px-4 py-3 border-2 cursor-pointer transition
-                      ${item.selected ? 'border-green-500' : 'border-transparent opacity-50'}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <p className="font-medium">{item.name}</p>
-                        <p className="text-xs text-slate-400 mb-1">{item.quantity_desc}</p>
-                        <p className="text-xs text-slate-400">
-                          {item.calories_per_100g} kcal/100g · P {item.protein_per_100g}g · C {item.carbs_per_100g}g · F {item.fat_per_100g}g
-                        </p>
-                      </div>
-                      <p className="text-green-400 font-bold shrink-0">{cal} kcal</p>
-                    </div>
-                    <div className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                      <label className="text-xs text-slate-400">g:</label>
-                      <input
-                        type="number"
-                        value={item.quantity_g}
-                        onChange={e => {
-                          const v = Number(e.target.value)
-                          setChatItems(prev => prev.map((el, idx) => idx === i ? { ...el, quantity_g: isNaN(v) ? el.quantity_g : v } : el))
-                        }}
-                        className="w-20 bg-slate-700 rounded-lg px-2 py-1 text-sm text-center"
-                        min="1"
-                      />
-                    </div>
-                  </div>
-                )
-              })}
+              <EstimateList items={chatItems} onChange={setChatItems} />
               <div className="flex gap-2">
                 <button
                   onClick={() => { setChatItems([]); setChatInput('') }}
@@ -534,10 +386,10 @@ export default function LogFoodScreen({ onDone }: Props) {
                 </button>
                 <button
                   onClick={handleChatLog}
-                  disabled={chatItems.filter(e => e.selected).length === 0}
+                  disabled={chatItems.filter(e => e.selected && e.quantity_g > 0).length === 0}
                   className="flex-1 bg-green-600 hover:bg-green-500 disabled:opacity-50 py-3 rounded-xl font-semibold transition"
                 >
-                  {t.log_chat_log(chatItems.filter(e => e.selected).length)}
+                  {t.log_chat_log(chatItems.filter(e => e.selected && e.quantity_g > 0).length)}
                 </button>
               </div>
             </div>
@@ -545,9 +397,12 @@ export default function LogFoodScreen({ onDone }: Props) {
         </div>
       )}
 
+      {scanning && <BarcodeScanner onCode={handleBarcode} onCancel={() => setScanning(false)} />}
+
       {pending && (
         <QuantityModal
           item={pending}
+          initialQty={pending.defaultQty}
           onConfirm={handleConfirmAdd}
           onCancel={() => setPending(null)}
         />

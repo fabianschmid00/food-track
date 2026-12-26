@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, exportAllData, resetDatabase, getGoals, type LogEntry } from '../lib/db'
+import { db, exportAllData, importBackup, resetDatabase, getGoals, todayString, type LogEntry } from '../lib/db'
 import { useI18n, type Lang } from '../lib/i18n'
+import { parseLocalDate } from '../lib/dates'
 import type { Screen } from '../App'
 
 interface Props {
@@ -35,7 +36,7 @@ function DaySummary({
 
   const pct  = Math.min(totals.calories / goal, 1)
   const over = totals.calories > goal
-  const d    = new Date(date + 'T12:00:00')
+  const d    = parseLocalDate(date)
   const label = d.toLocaleDateString(DATE_LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'short' })
 
   return (
@@ -57,6 +58,8 @@ function DaySummary({
 export default function HistoryScreen({ navigate }: Props) {
   const { t, lang } = useI18n()
   const [showReset, setShowReset] = useState(false)
+  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const importRef = useRef<HTMLInputElement>(null)
 
   const allLogs = useLiveQuery(() => db.logs.orderBy('date').reverse().toArray(), [])
   const goals   = useLiveQuery(() => getGoals(), [])
@@ -67,9 +70,21 @@ export default function HistoryScreen({ navigate }: Props) {
     const url  = URL.createObjectURL(blob)
     const a    = document.createElement('a')
     a.href     = url
-    a.download = `food-track-export-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `food-track-export-${todayString()}.json`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    try {
+      const { logs, foods } = await importBackup(await f.text())
+      setImportMsg({ ok: true, text: logs + foods > 0 ? t.import_done(logs, foods) : t.import_nothing })
+    } catch {
+      setImportMsg({ ok: false, text: t.import_failed })
+    }
   }
 
   async function handleReset() {
@@ -115,7 +130,7 @@ export default function HistoryScreen({ navigate }: Props) {
               date={date}
               entries={grouped.get(date)!}
               goal={goals.calories}
-              onClick={() => navigate('log', date)}
+              onClick={() => navigate('today', date)}
               lang={lang}
               itemsLabel={t.history_items}
             />
@@ -127,6 +142,14 @@ export default function HistoryScreen({ navigate }: Props) {
         <button onClick={handleExport} className="w-full bg-slate-700 hover:bg-slate-600 py-3 rounded-xl font-semibold transition">
           {t.history_export}
         </button>
+        <input ref={importRef} type="file" accept="application/json,.json" onChange={handleImport} className="hidden" />
+        <button onClick={() => importRef.current?.click()} className="w-full bg-slate-700 hover:bg-slate-600 py-3 rounded-xl font-semibold transition">
+          {t.history_import}
+        </button>
+        {importMsg && (
+          <p className={`text-sm text-center ${importMsg.ok ? 'text-green-400' : 'text-red-400'}`}>{importMsg.text}</p>
+        )}
+        <p className="text-xs text-slate-500 text-center">{t.history_backup_note}</p>
         <button
           onClick={() => setShowReset(true)}
           className="w-full bg-red-900/40 hover:bg-red-900/60 border border-red-700 text-red-400 py-3 rounded-xl font-semibold transition"

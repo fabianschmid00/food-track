@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getSetting, setSetting, DEFAULT_GOALS } from '../lib/db'
-import { DEFAULT_MODEL } from '../lib/gemini'
+import { DEFAULT_MODEL, listModels } from '../lib/gemini'
 import { useI18n, type Lang } from '../lib/i18n'
 
 export default function SettingsScreen() {
@@ -10,10 +10,24 @@ export default function SettingsScreen() {
   const [geminiModel, setGeminiModel] = useState('')
   const [usdaKey, setUsdaKey]         = useState('')
   const [saved, setSaved]       = useState(false)
+  const [grounding, setGrounding]     = useState(true)
+  const [models, setModels]           = useState<string[]>([])
+  const [modelsMsg, setModelsMsg]     = useState('')
+
+  async function handleLoadModels() {
+    setModelsMsg('…')
+    try {
+      const list = await listModels(geminiKey.trim())
+      setModels(list)
+      setModelsMsg(t.settings_models_loaded(list.length))
+    } catch (err) {
+      setModelsMsg(`${t.settings_models_failed} ${err instanceof Error ? err.message : ''}`)
+    }
+  }
 
   useEffect(() => {
     async function load() {
-      const [cal, pro, carb, fat, gemini, geminiMdl, usda] = await Promise.all([
+      const [cal, pro, carb, fat, gemini, geminiMdl, usda, ground] = await Promise.all([
         getSetting('goal_calories'),
         getSetting('goal_protein'),
         getSetting('goal_carbs'),
@@ -21,7 +35,9 @@ export default function SettingsScreen() {
         getSetting('gemini_api_key'),
         getSetting('gemini_model'),
         getSetting('usda_api_key'),
+        getSetting('ai_grounding'),
       ])
+      setGrounding(ground !== 'off')
       setGoals({
         calories: String(cal  ?? DEFAULT_GOALS.calories),
         protein:  String(pro  ?? DEFAULT_GOALS.protein),
@@ -44,6 +60,7 @@ export default function SettingsScreen() {
       setSetting('gemini_api_key', geminiKey.trim()),
       setSetting('gemini_model',   geminiModel.trim()),
       setSetting('usda_api_key',   usdaKey.trim()),
+      setSetting('ai_grounding',   grounding ? 'on' : 'off'),
     ])
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
@@ -161,9 +178,51 @@ export default function SettingsScreen() {
               value={geminiModel}
               onChange={e => setGeminiModel(e.target.value)}
               placeholder={DEFAULT_MODEL}
+              list="gemini-models"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               className="w-full bg-slate-700 rounded-xl px-4 py-3 font-mono text-sm outline-none focus:ring-2 focus:ring-green-500"
             />
+            <datalist id="gemini-models">
+              {models.map(m => <option key={m} value={m} />)}
+            </datalist>
+            <div className="flex items-center gap-3 mt-2">
+              <button
+                onClick={handleLoadModels}
+                disabled={!geminiKey.trim()}
+                className="bg-slate-700 hover:bg-slate-600 disabled:opacity-50 px-3 py-2 rounded-lg text-sm transition"
+              >
+                {t.settings_models_load}
+              </button>
+              {modelsMsg && <span className="text-xs text-slate-400 break-words min-w-0">{modelsMsg}</span>}
+            </div>
+            {models.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {models.slice(0, 12).map(m => (
+                  <button
+                    key={m}
+                    onClick={() => setGeminiModel(m)}
+                    className={`px-2 py-1 rounded text-xs font-mono transition ${geminiModel === m ? 'bg-green-600 text-white' : 'bg-slate-700 text-slate-300'}`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={grounding}
+              onChange={e => setGrounding(e.target.checked)}
+              className="mt-1 w-5 h-5 accent-green-600 shrink-0"
+            />
+            <span>
+              <span className="text-sm font-medium block">{t.settings_grounding}</span>
+              <span className="text-xs text-slate-400">{t.settings_grounding_desc}</span>
+            </span>
+          </label>
           <p className="text-xs text-slate-500">{t.settings_gemini_note}</p>
         </div>
       </section>

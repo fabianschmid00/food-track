@@ -1,0 +1,610 @@
+{
+ "note": "kind 'stated': amounts are given, truth = BLS values of the listed entries. kind 'portion': no amount given, truth assumes the typical portion listed here, so expect more spread. kind 'label': branded products, truth from the manufacturer's label (independent of BLS). Cases marked core run first, so a model whose daily quota runs out still gets a balanced sample.",
+ "cases": [
+  {
+   "id": "reis-haehnchen",
+   "lang": "de",
+   "kind": "stated",
+   "text": "200g gekochter Reis mit 150g gebratener Hähnchenbrust und 10g Olivenöl",
+   "components": [
+    {
+     "bls": "Reis gekocht",
+     "g": 200
+    },
+    {
+     "bls": "Hähnchenbrustfilet gebraten",
+     "g": 150
+    },
+    {
+     "bls": "Olivenöl",
+     "g": 10
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "porridge",
+   "lang": "de",
+   "kind": "stated",
+   "text": "80g Haferflocken mit 250g Vollmilch und einer Banane (120g ohne Schale)",
+   "components": [
+    {
+     "bls": "Hafer Flocken",
+     "g": 80
+    },
+    {
+     "bls": "Vollmilch frisch, 3,5 % Fett, pasteurisiert",
+     "g": 250
+    },
+    {
+     "bls": "Banane roh",
+     "g": 120
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "eier-brot",
+   "lang": "de",
+   "kind": "stated",
+   "text": "2 gekochte Eier (zusammen 120g) und 60g Weizenmischbrot mit 10g Butter",
+   "components": [
+    {
+     "bls": "Hühnerei gekocht",
+     "g": 120
+    },
+    {
+     "bls": "Weizenmischbrot",
+     "g": 60
+    },
+    {
+     "bls": "Süßrahmbutter",
+     "g": 10
+    }
+   ]
+  },
+  {
+   "id": "lachs-kartoffeln",
+   "lang": "de",
+   "kind": "stated",
+   "text": "300g gekochte Kartoffeln, 180g in der Pfanne gebratener Lachs und 150g gekochter Brokkoli",
+   "components": [
+    {
+     "bls": "Kartoffel geschält, gekocht",
+     "g": 300
+    },
+    {
+     "bls": "Lachs gebraten ohne Fett (Pfanne)",
+     "g": 180
+    },
+    {
+     "bls": "Broccoli gekocht",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": "pasta-oel",
+   "lang": "de",
+   "kind": "stated",
+   "text": "250g gekochte Spaghetti mit 20g Olivenöl",
+   "components": [
+    {
+     "bls": "Teigwaren eifrei, gekocht",
+     "g": 250
+    },
+    {
+     "bls": "Olivenöl",
+     "g": 20
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "quark-beeren",
+   "lang": "de",
+   "kind": "stated",
+   "text": "500g Magerquark mit 100g Heidelbeeren und 20g Honig",
+   "components": [
+    {
+     "bls": "Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr.",
+     "g": 500
+    },
+    {
+     "bls": "Heidelbeere roh",
+     "g": 100
+    },
+    {
+     "bls": "Honig",
+     "g": 20
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "joghurt-nuss",
+   "lang": "de",
+   "kind": "stated",
+   "text": "150g Naturjoghurt 3,5 % Fett mit 40g Walnüssen und 100g Erdbeeren",
+   "components": [
+    {
+     "bls": "Joghurt mild, mind. 3,5 % Fett",
+     "g": 150
+    },
+    {
+     "bls": "Walnuss",
+     "g": 40
+    },
+    {
+     "bls": "Erdbeere roh",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": "oats-pb-en",
+   "lang": "en",
+   "kind": "stated",
+   "text": "100g rolled oats, 30g peanut butter and 200g whole milk",
+   "components": [
+    {
+     "bls": "Hafer Flocken",
+     "g": 100
+    },
+    {
+     "bls": "Erdnussbutter/Erdnusscreme",
+     "g": 30
+    },
+    {
+     "bls": "Vollmilch frisch, 3,5 % Fett, pasteurisiert",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": "rice-tofu-en",
+   "lang": "en",
+   "kind": "stated",
+   "text": "200g cooked brown rice, 150g plain tofu and 100g avocado",
+   "components": [
+    {
+     "bls": "Reis unpoliert, gekocht",
+     "g": 200
+    },
+    {
+     "bls": "Tofu",
+     "g": 150
+    },
+    {
+     "bls": "Avocado roh",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": "caprese",
+   "lang": "de",
+   "kind": "stated",
+   "text": "125g Mozzarella (45 % Fett i. Tr.), 200g Tomaten und 15g Olivenöl",
+   "components": [
+    {
+     "bls": "Mozzarella mind. 45 % Fett i. Tr.",
+     "g": 125
+    },
+    {
+     "bls": "Tomate roh",
+     "g": 200
+    },
+    {
+     "bls": "Olivenöl",
+     "g": 15
+    }
+   ]
+  },
+  {
+   "id": "gouda-broetchen",
+   "lang": "de",
+   "kind": "stated",
+   "text": "100g Gouda (40 % Fett i. Tr.) und zwei Weizenbrötchen (zusammen 110g)",
+   "components": [
+    {
+     "bls": "Gouda mind. 40 % Fett i. Tr.",
+     "g": 100
+    },
+    {
+     "bls": "Weizenbrötchen",
+     "g": 110
+    }
+   ]
+  },
+  {
+   "id": "pils",
+   "lang": "de",
+   "kind": "stated",
+   "text": "500g Pils",
+   "components": [
+    {
+     "bls": "Pilsner Bier",
+     "g": 500
+    }
+   ]
+  },
+  {
+   "id": "pizza",
+   "lang": "de",
+   "kind": "stated",
+   "text": "400g Pizza Margherita",
+   "components": [
+    {
+     "bls": "Pizza Margherita (mit Tomatensauce, Mozzarella)",
+     "g": 400
+    }
+   ]
+  },
+  {
+   "id": "schnitzel-pommes",
+   "lang": "de",
+   "kind": "stated",
+   "text": "180g Wiener Schnitzel mit 200g Pommes frites",
+   "components": [
+    {
+     "bls": "Wiener Schnitzel gebraten",
+     "g": 180
+    },
+    {
+     "bls": "Pommes frites",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": "ruehrei",
+   "lang": "de",
+   "kind": "stated",
+   "text": "150g Rührei und 50g Vollkornbrot",
+   "components": [
+    {
+     "bls": "Rührei gebraten",
+     "g": 150
+    },
+    {
+     "bls": "Vollkornbrot",
+     "g": 50
+    }
+   ]
+  },
+  {
+   "id": "thunfisch-kichererbsen",
+   "lang": "de",
+   "kind": "stated",
+   "text": "120g Thunfisch im eigenen Saft (abgetropft), 200g gekochte Kichererbsen und 100g Gurke",
+   "components": [
+    {
+     "bls": "Thunfisch im eigenen Saft, Konserve, abgetropft",
+     "g": 120
+    },
+    {
+     "bls": "Kichererbse reif, gekocht",
+     "g": 200
+    },
+    {
+     "bls": "Gurke roh",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": "lentils-rice-en",
+   "lang": "en",
+   "kind": "stated",
+   "text": "250g cooked red lentils with 200g cooked white rice",
+   "components": [
+    {
+     "bls": "Linse rot, reif, gekocht",
+     "g": 250
+    },
+    {
+     "bls": "Reis gekocht",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": "mandeln-apfel",
+   "lang": "de",
+   "kind": "stated",
+   "text": "30g Mandeln und ein Apfel (180g)",
+   "components": [
+    {
+     "bls": "Mandel süß",
+     "g": 30
+    },
+    {
+     "bls": "Apfel roh",
+     "g": 180
+    }
+   ]
+  },
+  {
+   "id": "osaft-croissant",
+   "lang": "de",
+   "kind": "stated",
+   "text": "200g Orangensaft und ein Croissant (60g)",
+   "components": [
+    {
+     "bls": "Orangensaft",
+     "g": 200
+    },
+    {
+     "bls": "Croissant (Hefeblätterteig/Plunderteig)",
+     "g": 60
+    }
+   ]
+  },
+  {
+   "id": "hack-nudeln",
+   "lang": "de",
+   "kind": "stated",
+   "text": "150g gebratenes Rinderhackfleisch mit 250g gekochten Nudeln",
+   "components": [
+    {
+     "bls": "Rind Hackfleisch, gebraten ohne Fett (Pfanne)",
+     "g": 150
+    },
+    {
+     "bls": "Teigwaren eifrei, gekocht",
+     "g": 250
+    }
+   ]
+  },
+  {
+   "id": "schokolade",
+   "lang": "de",
+   "kind": "stated",
+   "text": "40g Milchschokolade",
+   "components": [
+    {
+     "bls": "Milchschokolade",
+     "g": 40
+    }
+   ]
+  },
+  {
+   "id": "greek-salad",
+   "lang": "de",
+   "kind": "stated",
+   "text": "100g Feta, 150g Gurke, 150g Tomate und 10g Olivenöl",
+   "components": [
+    {
+     "bls": "Feta mind. 45 % Fett i. Tr.",
+     "g": 100
+    },
+    {
+     "bls": "Gurke roh",
+     "g": 150
+    },
+    {
+     "bls": "Tomate roh",
+     "g": 150
+    },
+    {
+     "bls": "Olivenöl",
+     "g": 10
+    }
+   ]
+  },
+  {
+   "id": "skyr-cashew",
+   "lang": "de",
+   "kind": "stated",
+   "text": "200g Skyr mit 30g Cashewkernen",
+   "components": [
+    {
+     "bls": "Skyr, Frischkäse < 10 % Fett i. Tr.",
+     "g": 200
+    },
+    {
+     "bls": "Cashewkern",
+     "g": 30
+    }
+   ]
+  },
+  {
+   "id": "dry-rice-trap",
+   "lang": "de",
+   "kind": "stated",
+   "text": "75g Reis (Trockengewicht, danach gekocht)",
+   "components": [
+    {
+     "bls": "Reis poliert, roh",
+     "g": 75
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "obst",
+   "lang": "de",
+   "kind": "portion",
+   "text": "eine Banane und ein Apfel",
+   "components": [
+    {
+     "bls": "Banane roh",
+     "g": 115
+    },
+    {
+     "bls": "Apfel roh",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": "kaesebrot",
+   "lang": "de",
+   "kind": "portion",
+   "text": "zwei Scheiben Vollkornbrot mit Butter und Gouda",
+   "components": [
+    {
+     "bls": "Vollkornbrot",
+     "g": 100
+    },
+    {
+     "bls": "Süßrahmbutter",
+     "g": 12
+    },
+    {
+     "bls": "Gouda mind. 40 % Fett i. Tr.",
+     "g": 50
+    }
+   ]
+  },
+  {
+   "id": "bratwurst",
+   "lang": "de",
+   "kind": "portion",
+   "text": "eine Bratwurst im Brötchen mit Senf",
+   "components": [
+    {
+     "bls": "Bratwurst mit Brötchen und Senf",
+     "g": 170
+    }
+   ]
+  },
+  {
+   "id": "doener",
+   "lang": "de",
+   "kind": "portion",
+   "text": "ein Döner",
+   "components": [
+    {
+     "bls": "Döner Kebab, Fladenbrot gefüllt mit Grillfleisch (Kalb/Rind), Rohkost und Sauce",
+     "g": 350
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "bolognese",
+   "lang": "de",
+   "kind": "portion",
+   "text": "ein Teller Spaghetti Bolognese",
+   "components": [
+    {
+     "bls": "Eierteigwaren mit Bologneser Sauce",
+     "g": 400
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "kaesekuchen",
+   "lang": "de",
+   "kind": "portion",
+   "text": "ein Stück Käsekuchen",
+   "components": [
+    {
+     "bls": "Käsekuchen/Quarkkuchen (Mürbeteig)",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": "lasagne",
+   "lang": "de",
+   "kind": "portion",
+   "text": "eine Portion Lasagne",
+   "components": [
+    {
+     "bls": "Lasagne al forno, Teigwaren geschichtet mit Bechamel- und Bologneser Sauce, mit Käse überbacken",
+     "g": 350
+    }
+   ]
+  },
+  {
+   "id": "currywurst",
+   "lang": "de",
+   "kind": "portion",
+   "text": "Currywurst mit Pommes",
+   "components": [
+    {
+     "bls": "Currywurst mit Pommes frites",
+     "g": 400
+    }
+   ]
+  },
+  {
+   "id": "eis",
+   "lang": "de",
+   "kind": "portion",
+   "text": "drei Kugeln Vanilleeis",
+   "components": [
+    {
+     "bls": "Vanilleeis",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": "bigmac",
+   "lang": "de",
+   "kind": "label",
+   "text": "ein Big Mac",
+   "truth": {
+    "kcal": 503,
+    "protein": 26,
+    "carbs": 42,
+    "fat": 25
+   },
+   "core": true
+  },
+  {
+   "id": "cola-dose",
+   "lang": "de",
+   "kind": "label",
+   "text": "eine Dose Coca-Cola (330 ml)",
+   "truth": {
+    "kcal": 139,
+    "protein": 0,
+    "carbs": 35,
+    "fat": 0
+   }
+  },
+  {
+   "id": "snickers",
+   "lang": "de",
+   "kind": "label",
+   "text": "ein Snickers (50g)",
+   "truth": {
+    "kcal": 241,
+    "protein": 4.3,
+    "carbs": 30,
+    "fat": 11
+   },
+   "core": true
+  },
+  {
+   "id": "nutella",
+   "lang": "de",
+   "kind": "label",
+   "text": "100g Nutella",
+   "truth": {
+    "kcal": 539,
+    "protein": 6.3,
+    "carbs": 57.5,
+    "fat": 30.9
+   }
+  },
+  {
+   "id": "redbull",
+   "lang": "en",
+   "kind": "label",
+   "text": "one can of Red Bull (250 ml)",
+   "truth": {
+    "kcal": 115,
+    "protein": 0,
+    "carbs": 27.5,
+    "fat": 0
+   }
+  }
+ ]
+}

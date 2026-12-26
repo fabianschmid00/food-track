@@ -1,191 +1,150 @@
-export interface GeminiEstimate {
-  name: string
-  quantity_desc: string
-  quantity_g: number
-  calories_per_100g: number
-  protein_per_100g: number
-  carbs_per_100g: number
-  fat_per_100g: number
-}
+/**
+ * Google Gemini client. Everything that decides what is asked and how the
+ * answer is interpreted lives in estimate.ts; this file only talks HTTP.
+ */
+import type { JsonSchema, ModelCall, ModelRequest, ModelResponse } from './estimate.ts'
 
-export const DEFAULT_MODEL = 'gemini-3-flash-preview'
+// Chosen with bench/run.ts on 2026-12-26: as accurate on the text cases as the
+// larger Flash models once grounded, about 3 s per meal, the cheapest, and on
+// the free tier it is the only one not capped at 20 requests a day.
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+export const DEFAULT_THINKING: ThinkingLevel = 'low'
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
-const IMAGE_PROMPTS: Record<string, string> = {
-  en: `You are a nutrition expert. Analyse the food visible in the image.
-For each distinct food item or dish, return a JSON array of objects with these exact keys:
-- name (string): clear food name in English
-- quantity_desc (string): portion description e.g. "1 medium apple", "200g rice"
-- quantity_g (number): estimated weight in grams
-- calories_per_100g (number): estimated kcal per 100g
-- protein_per_100g (number): estimated protein grams per 100g
-- carbs_per_100g (number): estimated carbohydrate grams per 100g
-- fat_per_100g (number): estimated fat grams per 100g
-
-Return ONLY the JSON array with no markdown, no code fences, no explanation.
-Base your estimates on standard nutritional databases. Be conservative with portion sizes.`,
-
-  de: `Du bist ein Ernährungsexperte. Analysiere die Lebensmittel auf dem Bild.
-Gib für jedes erkennbare Lebensmittel oder Gericht ein JSON-Array mit folgenden Feldern zurück:
-- name (string): klare Lebensmittelbezeichnung auf Deutsch
-- quantity_desc (string): Portionsbeschreibung, z.B. "1 mittelgroßer Apfel", "200g Reis"
-- quantity_g (number): geschätztes Gewicht in Gramm
-- calories_per_100g (number): geschätzte kcal pro 100g
-- protein_per_100g (number): geschätzte Proteinmenge in Gramm pro 100g
-- carbs_per_100g (number): geschätzte Kohlenhydratmenge in Gramm pro 100g
-- fat_per_100g (number): geschätzte Fettmenge in Gramm pro 100g
-
-Gib NUR das JSON-Array zurück, ohne Markdown, ohne Code-Blöcke, ohne Erklärungen.
-Stütze deine Schätzungen auf gängige Nährwertdatenbanken. Sei bei den Portionsgrößen eher konservativ.`,
-}
-
-const TEXT_PROMPTS: Record<string, string> = {
-  en: `You are a nutrition expert. The user will describe what they ate in natural language.
-Parse their description and return a JSON array of objects — one per distinct food item — with these exact keys:
-- name (string): clear food name in English
-- quantity_desc (string): portion description e.g. "1 medium apple", "200g cooked rice"
-- quantity_g (number): weight in grams (use the amount stated, or estimate a typical serving if not given)
-- calories_per_100g (number): kcal per 100g from standard nutritional databases
-- protein_per_100g (number): protein grams per 100g
-- carbs_per_100g (number): carbohydrate grams per 100g
-- fat_per_100g (number): fat grams per 100g
-
-Return ONLY the JSON array with no markdown, no code fences, no explanation.
-If the user mentions a quantity (e.g. "150g chicken", "a bowl of oatmeal ~80g"), use it for quantity_g.
-For unspecified quantities use typical portion sizes. Be conservative.`,
-
-  de: `Du bist ein Ernährungsexperte. Der Nutzer beschreibt auf natürliche Weise, was er gegessen hat.
-Analysiere die Beschreibung und gib ein JSON-Array zurück – ein Objekt pro Lebensmittel – mit diesen Feldern:
-- name (string): Lebensmittelbezeichnung auf Deutsch
-- quantity_desc (string): Portionsbeschreibung, z.B. "1 mittelgroßer Apfel", "200g gekochter Reis"
-- quantity_g (number): Gewicht in Gramm (angegebene Menge verwenden, sonst typische Portion schätzen)
-- calories_per_100g (number): kcal pro 100g laut Nährwertdatenbank
-- protein_per_100g (number): Proteinmenge in Gramm pro 100g
-- carbs_per_100g (number): Kohlenhydrate in Gramm pro 100g
-- fat_per_100g (number): Fett in Gramm pro 100g
-
-Gib NUR das JSON-Array zurück, ohne Markdown, ohne Code-Blöcke, ohne Erklärungen.
-Falls der Nutzer eine Menge angibt (z.B. "150g Hähnchen"), diese für quantity_g verwenden.
-Bei fehlenden Mengenangaben typische Portionsgrößen annehmen. Eher konservativ schätzen.`,
-}
-
-// keep old name as alias so CameraScreen import still works
-const PROMPTS = IMAGE_PROMPTS
-
-export async function estimateFromText(
-  apiKey: string,
-  userText: string,
-  language = 'en',
-  model = DEFAULT_MODEL
-): Promise<GeminiEstimate[]> {
-  if (!apiKey) throw new Error('No Gemini API key configured. Add it in Settings.')
-
-  const systemPrompt = TEXT_PROMPTS[language] ?? TEXT_PROMPTS.en
-
-  const body = {
-    contents: [
-      {
-        parts: [
-          { text: systemPrompt + '\n\nUser: ' + userText }
-        ]
-      }
-    ],
-    generationConfig: {
-      temperature: 0.2,
-      response_mime_type: 'application/json',
-    }
+export class GeminiError extends Error {
+  status: number
+  /** Set when a free-tier or billing quota was hit: per minute (wait a little) or per day (wait until tomorrow) */
+  quota?: 'minute' | 'day'
+  constructor(status: number, message: string, quota?: 'minute' | 'day') {
+    super(message)
+    this.name = 'GeminiError'
+    this.status = status
+    this.quota = quota
   }
+}
 
-  const res = await fetch(`${API_BASE}/models/${model}:generateContent?key=${apiKey}`, {
+export class MissingKeyError extends Error {
+  constructor() {
+    super('No Gemini API key configured. Add it in Settings.')
+    this.name = 'MissingKeyError'
+  }
+}
+
+/** Gemini's responseSchema is the OpenAPI flavour: same shape, upper-case type names. */
+export function toGeminiSchema(schema: JsonSchema): JsonSchema {
+  const out: JsonSchema = {}
+  for (const [key, value] of Object.entries(schema)) {
+    if (key === 'type' && typeof value === 'string') out.type = value.toUpperCase()
+    else if (key === 'properties' && value && typeof value === 'object') {
+      // Keep the order the schema was written in, so reasoning fields come first.
+      out.propertyOrdering = Object.keys(value)
+      out.properties = Object.fromEntries(
+        Object.entries(value as Record<string, JsonSchema>).map(([k, v]) => [k, toGeminiSchema(v)])
+      )
+    } else if (key === 'items' && value && typeof value === 'object') out.items = toGeminiSchema(value as JsonSchema)
+    else out[key] = value
+  }
+  return out
+}
+
+export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high'
+
+export function buildGeminiBody(req: ModelRequest, thinking: ThinkingLevel | false): Record<string, unknown> {
+  const parts: Record<string, unknown>[] = [{ text: req.user }]
+  if (req.image) parts.push({ inlineData: { mimeType: req.image.mimeType, data: req.image.base64 } })
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.2,
+    responseMimeType: 'application/json',
+    responseSchema: toGeminiSchema(req.schema),
+  }
+  // Reading a meal needs no long deliberation; "low" is accepted by every
+  // current Flash model and keeps answers fast and cheap.
+  if (thinking) generationConfig.thinkingConfig = { thinkingLevel: thinking }
+  return {
+    systemInstruction: { parts: [{ text: req.system }] },
+    contents: [{ role: 'user', parts }],
+    generationConfig,
+  }
+}
+
+interface GeminiResponse {
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; finishReason?: string }>
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
+  error?: { message?: string }
+}
+
+async function post(apiKey: string, model: string, body: unknown, fetchImpl: typeof fetch): Promise<Response> {
+  return fetchImpl(`${API_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // The key travels in a header, not in the URL, so it stays out of logs and history.
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify(body),
   })
-
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`Gemini API error ${res.status}: ${err}`)
-  }
-
-  const data = await res.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
-    error?: { message: string }
-  }
-
-  if (data.error) throw new Error(data.error.message)
-
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '[]'
-  try {
-    const parsed = JSON.parse(text)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    throw new Error('Could not parse Gemini response as JSON')
-  }
 }
 
-export async function estimateFromImage(
-  apiKey: string,
-  imageBase64: string,
-  mimeType: string,
-  language = 'en',
-  model = DEFAULT_MODEL
-): Promise<GeminiEstimate[]> {
-  if (!apiKey) throw new Error('No Gemini API key configured. Add it in Settings.')
+interface QuotaViolation { quotaId?: string; quotaValue?: string }
 
-  const systemPrompt = PROMPTS[language] ?? PROMPTS.en
-
-  const body = {
-    contents: [
-      {
-        parts: [
-          { text: systemPrompt },
-          { inline_data: { mime_type: mimeType, data: imageBase64 } }
-        ]
+/** Reads the API's error body into a short message; for quota errors it names the limit. */
+async function toError(res: Response): Promise<GeminiError> {
+  const text = await res.text()
+  try {
+    const json = JSON.parse(text) as GeminiResponse & { error?: { details?: Array<{ violations?: QuotaViolation[] }> } }
+    if (json.error?.message) {
+      const violations = (json.error.details ?? []).flatMap(d => d.violations ?? [])
+      if (res.status === 429 && violations.length) {
+        const daily = violations.find(v => /PerDay/.test(v.quotaId ?? ''))
+        const v = daily ?? violations[0]
+        const limit = v.quotaValue ? `${v.quotaValue} ` : ''
+        const free = violations.some(x => /FreeTier/.test(x.quotaId ?? '')) ? 'free-tier ' : ''
+        return daily
+          ? new GeminiError(429, `Daily ${free}limit reached for this model (${limit}requests per day). Try another model in Settings or wait until tomorrow.`, 'day')
+          : new GeminiError(429, `Too many requests (${free}limit of ${limit}per minute). Wait a moment and try again.`, 'minute')
       }
-    ],
-    generationConfig: {
-      temperature: 0.2,
-      response_mime_type: 'application/json',
+      return new GeminiError(res.status, json.error.message.split('\n')[0].slice(0, 300))
     }
-  }
-
-  const res = await fetch(`${API_BASE}/models/${model}:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`Gemini API error ${res.status}: ${err}`)
-  }
-
-  const data = await res.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
-    error?: { message: string }
-  }
-
-  if (data.error) throw new Error(data.error.message)
-
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '[]'
-  try {
-    const parsed = JSON.parse(text)
-    return Array.isArray(parsed) ? parsed : []
   } catch {
-    throw new Error('Could not parse Gemini response as JSON')
+    // not JSON
+  }
+  return new GeminiError(res.status, text.slice(0, 300) || res.statusText)
+}
+
+export function geminiCall(apiKey: string, model: string = DEFAULT_MODEL, fetchImpl: typeof fetch = fetch, thinking: ThinkingLevel = DEFAULT_THINKING): ModelCall {
+  return async (req: ModelRequest): Promise<ModelResponse> => {
+    if (!apiKey) throw new MissingKeyError()
+
+    let res = await post(apiKey, model, buildGeminiBody(req, thinking), fetchImpl)
+    if (res.status === 400) {
+      // Older models reject the thinking level; ask again without it.
+      const first = await toError(res)
+      if (/think/i.test(first.message)) res = await post(apiKey, model, buildGeminiBody(req, false), fetchImpl)
+      else throw first
+    }
+    if (!res.ok) throw await toError(res)
+
+    const data = await res.json() as GeminiResponse
+    if (data.error?.message) throw new GeminiError(res.status, data.error.message)
+    const parts = data.candidates?.[0]?.content?.parts ?? []
+    const text = parts.filter(p => !p.thought).map(p => p.text ?? '').join('')
+    if (!text) throw new GeminiError(res.status, `Empty response (${data.candidates?.[0]?.finishReason ?? 'no candidates'})`)
+    const u = data.usageMetadata
+    return {
+      text,
+      usage: u
+        ? { input: u.promptTokenCount ?? 0, output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
+        : undefined,
+    }
   }
 }
 
-export function fileToBase64(file: File): Promise<{ base64: string; mimeType: string }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      const result = reader.result as string
-      const [header, base64] = result.split(',')
-      const mimeType = header.replace('data:', '').replace(';base64', '')
-      resolve({ base64, mimeType })
-    }
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
+/** Model ids this key can use for generateContent, newest-looking first. */
+export async function listModels(apiKey: string, fetchImpl: typeof fetch = fetch): Promise<string[]> {
+  if (!apiKey) throw new MissingKeyError()
+  const res = await fetchImpl(`${API_BASE}/models?pageSize=1000`, { headers: { 'x-goog-api-key': apiKey } })
+  if (!res.ok) throw await toError(res)
+  const data = await res.json() as { models?: Array<{ name?: string; supportedGenerationMethods?: string[] }> }
+  return (data.models ?? [])
+    .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes('generateContent'))
+    .map(m => (m.name ?? '').replace(/^models\//, ''))
+    .filter(id => id.startsWith('gemini') && !/(image|tts|audio|live|embedding|robotics|computer-use|transcribe|omni|banana|customtools)/.test(id))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
 }

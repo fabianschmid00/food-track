@@ -1,4 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { buildExport, parseBackup, logKey, foodKey } from './backup'
+import { localDateString } from './dates'
 
 export interface Food {
   id?: number
@@ -59,6 +61,18 @@ class FoodTrackDB extends Dexie {
       logs: '++id, date, logged_at',
       settings: 'key',
     })
+    // v1 stored the UTC date, which put entries logged shortly after midnight
+    // on the previous day. Until now every entry was logged "now", so the
+    // local date of logged_at is the right one.
+    this.version(2).stores({
+      foods: '++id, name, barcode, source',
+      logs: '++id, date, logged_at',
+      settings: 'key',
+    }).upgrade(tx =>
+      tx.table('logs').toCollection().modify((log: LogEntry) => {
+        if (typeof log.logged_at === 'number') log.date = localDateString(new Date(log.logged_at))
+      })
+    )
   }
 }
 
@@ -104,20 +118,34 @@ export function calcMacros(entry: Pick<LogEntry, 'calories_per_100g' | 'protein_
   }
 }
 
+/** Today's date in the user's own time zone. */
 export function todayString() {
-  return new Date().toISOString().slice(0, 10)
+  return localDateString()
 }
 
 export async function addLogEntry(
-  food: Omit<LogEntry, 'id' | 'calories' | 'protein' | 'carbs' | 'fat' | 'date' | 'logged_at'>
+  food: Omit<LogEntry, 'id' | 'calories' | 'protein' | 'carbs' | 'fat' | 'date' | 'logged_at'>,
+  date: string = todayString()
 ): Promise<number> {
   const macros = calcMacros(food)
   return db.logs.add({
     ...food,
     ...macros,
-    date: todayString(),
+    date,
     logged_at: Date.now(),
   }) as Promise<number>
+}
+
+/** Changes the amount of an existing entry and recomputes its totals. */
+export async function updateLogQuantity(id: number, quantity_g: number): Promise<void> {
+  const entry = await db.logs.get(id)
+  if (!entry || !(quantity_g > 0)) return
+  await db.logs.update(id, { quantity_g, ...calcMacros({ ...entry, quantity_g }) })
+}
+
+/** The newest entries, for the "recent and frequent" list. */
+export async function getRecentLogs(limit = 400): Promise<LogEntry[]> {
+  return db.logs.orderBy('logged_at').reverse().limit(limit).toArray()
 }
 
 export async function getLogsForDate(date: string): Promise<LogEntry[]> {
@@ -130,7 +158,45 @@ export async function exportAllData(): Promise<string> {
     db.logs.toArray(),
     db.settings.toArray(),
   ])
-  return JSON.stringify({ foods, logs, settings }, null, 2)
+  // buildExport leaves the API keys out.
+  return buildExport({ foods, logs, settings })
+}
+
+/** Settings that a backup may restore. API keys are never imported. */
+const IMPORTABLE_SETTINGS = new Set(['goal_calories', 'goal_protein', 'goal_carbs', 'goal_fat', 'language', 'gemini_model', 'ai_grounding'])
+
+/**
+ * Merges a backup into the database. Entries and foods that already exist are
+ * skipped, so importing the same file twice changes nothing.
+ * Throws if the text is not a backup.
+ */
+export async function importBackup(text: string): Promise<{ logs: number; foods: number }> {
+  const backup = parseBackup(text)
+  let logsAdded = 0
+  let foodsAdded = 0
+  await db.transaction('rw', db.foods, db.logs, db.settings, async () => {
+    const haveLogs = new Set((await db.logs.toArray()).map(logKey))
+    const newLogs = backup.logs.filter(l => {
+      const k = logKey(l)
+      if (haveLogs.has(k)) return false
+      haveLogs.add(k)
+      return true
+    })
+    const haveFoods = new Set((await db.foods.toArray()).map(foodKey))
+    const newFoods = backup.foods.filter(f => {
+      const k = foodKey(f)
+      if (haveFoods.has(k)) return false
+      haveFoods.add(k)
+      return true
+    })
+    if (newLogs.length) await db.logs.bulkAdd(newLogs)
+    if (newFoods.length) await db.foods.bulkAdd(newFoods)
+    const settings = backup.settings.filter(s => IMPORTABLE_SETTINGS.has(s.key))
+    if (settings.length) await db.settings.bulkPut(settings)
+    logsAdded = newLogs.length
+    foodsAdded = newFoods.length
+  })
+  return { logs: logsAdded, foods: foodsAdded }
 }
 
 export async function resetDatabase(): Promise<void> {

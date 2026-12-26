@@ -1,0 +1,371 @@
+[
+ {
+  "query": "Reis gekocht",
+  "expect": [
+   "Reis gekocht"
+  ]
+ },
+ {
+  "query": "Haferflocken",
+  "expect": [
+   "Hafer Flocken"
+  ]
+ },
+ {
+  "query": "Hähnchenbrustfilet gebraten",
+  "expect": [
+   "Hähnchenbrustfilet gebraten"
+  ]
+ },
+ {
+  "query": "Hähnchenbrust gebraten",
+  "expect": [
+   "Hähnchenbrustfilet gebraten"
+  ]
+ },
+ {
+  "query": "Banane",
+  "expect": [
+   "Banane roh"
+  ]
+ },
+ {
+  "query": "Banane roh",
+  "expect": [
+   "Banane roh"
+  ]
+ },
+ {
+  "query": "Vollmilch 3,5 % Fett",
+  "expect": [
+   "Vollmilch frisch, 3,5 % Fett, pasteurisiert",
+   "H-Vollmilch 3,5 % Fett, ultrahocherhitzt"
+  ]
+ },
+ {
+  "query": "Hühnerei gekocht",
+  "expect": [
+   "Hühnerei gekocht"
+  ]
+ },
+ {
+  "query": "Ei gekocht",
+  "expect": [
+   "Hühnerei gekocht",
+   "Eier gekocht"
+  ]
+ },
+ {
+  "query": "Teigwaren gekocht",
+  "expect": [
+   "Teigwaren eifrei, gekocht",
+   "Eierteigwaren gekocht"
+  ]
+ },
+ {
+  "query": "Kartoffeln gekocht",
+  "expect": [
+   "Kartoffel geschält, gekocht",
+   "Kartoffeln mit Schale gekocht"
+  ]
+ },
+ {
+  "query": "Butter",
+  "expect": [
+   "Butter mild gesäuert",
+   "Süßrahmbutter",
+   "Butter gesalzen"
+  ]
+ },
+ {
+  "query": "Gouda",
+  "expect": [
+   "Gouda mind. 40 % Fett i. Tr.",
+   "Gouda 48 % Fett i. Tr."
+  ]
+ },
+ {
+  "query": "Joghurt 3,5 % Fett",
+  "expect": [
+   "Joghurt mild, mind. 3,5 % Fett"
+  ]
+ },
+ {
+  "query": "Magerquark",
+  "expect": [
+   "Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr."
+  ]
+ },
+ {
+  "query": "Olivenöl",
+  "expect": [
+   "Olivenöl"
+  ]
+ },
+ {
+  "query": "Lachs gebraten",
+  "expect": [
+   "Lachs gebraten ohne Fett (Pfanne)",
+   "Lachs gebraten ohne Fett (Ofen)"
+  ]
+ },
+ {
+  "query": "Apfel roh",
+  "expect": [
+   "Apfel roh"
+  ]
+ },
+ {
+  "query": "Vollkornbrot",
+  "expect": [
+   "Vollkornbrot"
+  ]
+ },
+ {
+  "query": "Weizenbrötchen",
+  "expect": [
+   "Weizenbrötchen"
+  ]
+ },
+ {
+  "query": "Pommes frites",
+  "expect": [
+   "Pommes frites"
+  ]
+ },
+ {
+  "query": "Wiener Schnitzel",
+  "expect": [
+   "Wiener Schnitzel gebraten"
+  ]
+ },
+ {
+  "query": "Pizza Margherita",
+  "expect": [
+   "Pizza Margherita (mit Tomatensauce, Mozzarella)"
+  ]
+ },
+ {
+  "query": "Rührei",
+  "expect": [
+   "Rührei gebraten"
+  ]
+ },
+ {
+  "query": "Döner Kebab",
+  "expect": [
+   "Döner Kebab, Fladenbrot gefüllt mit Grillfleisch (Kalb/Rind), Rohkost und Sauce",
+   "Döner Kebab, Fladenbrot gefüllt mit Grillfleisch (Geflügel), Rohkost und Sauce"
+  ]
+ },
+ {
+  "query": "Mozzarella",
+  "expect": [
+   "Mozzarella mind. 45 % Fett i. Tr.",
+   "Mozzarella mind. 20 % Fett i. Tr."
+  ]
+ },
+ {
+  "query": "Bier",
+  "expect": [
+   "Pilsner Bier"
+  ]
+ },
+ {
+  "query": "Pilsner Bier",
+  "expect": [
+   "Pilsner Bier"
+  ]
+ },
+ {
+  "query": "Cola",
+  "expect": [
+   "Colagetränk koffeinhaltig"
+  ]
+ },
+ {
+  "query": "Erdnussbutter",
+  "expect": [
+   "Erdnussbutter/Erdnusscreme"
+  ]
+ },
+ {
+  "query": "Rinderhackfleisch gebraten",
+  "expect": [
+   "Rind Hackfleisch, gebraten ohne Fett (Pfanne)",
+   "Rind Hackfleisch, gebraten ohne Fett (Ofen)"
+  ]
+ },
+ {
+  "query": "Hackfleisch Rind gebraten",
+  "expect": [
+   "Rind Hackfleisch, gebraten ohne Fett (Pfanne)",
+   "Rind Hackfleisch, gebraten ohne Fett (Ofen)"
+  ]
+ },
+ {
+  "query": "Tomate roh",
+  "expect": [
+   "Tomate roh"
+  ]
+ },
+ {
+  "query": "Brokkoli gekocht",
+  "expect": [
+   "Broccoli gekocht"
+  ]
+ },
+ {
+  "query": "Skyr",
+  "expect": [
+   "Skyr, Frischkäse < 10 % Fett i. Tr."
+  ]
+ },
+ {
+  "query": "Feta",
+  "expect": [
+   "Feta mind. 45 % Fett i. Tr."
+  ]
+ },
+ {
+  "query": "Thunfisch im eigenen Saft",
+  "expect": [
+   "Thunfisch im eigenen Saft, Konserve, abgetropft"
+  ]
+ },
+ {
+  "query": "Linsen gekocht",
+  "expect": [
+   "Linse reif, gekocht",
+   "Linse rot, reif, gekocht"
+  ]
+ },
+ {
+  "query": "Kichererbsen gekocht",
+  "expect": [
+   "Kichererbse reif, gekocht"
+  ]
+ },
+ {
+  "query": "Mandeln",
+  "expect": [
+   "Mandel süß"
+  ]
+ },
+ {
+  "query": "Walnüsse",
+  "expect": [
+   "Walnuss"
+  ]
+ },
+ {
+  "query": "Honig",
+  "expect": [
+   "Honig"
+  ]
+ },
+ {
+  "query": "Orangensaft",
+  "expect": [
+   "Orangensaft"
+  ]
+ },
+ {
+  "query": "Croissant",
+  "expect": [
+   "Croissant (Hefeblätterteig/Plunderteig)"
+  ]
+ },
+ {
+  "query": "Milchschokolade",
+  "expect": [
+   "Milchschokolade"
+  ]
+ },
+ {
+  "query": "Tofu",
+  "expect": [
+   "Tofu"
+  ]
+ },
+ {
+  "query": "Avocado",
+  "expect": [
+   "Avocado roh"
+  ]
+ },
+ {
+  "query": "Cashewkerne",
+  "expect": [
+   "Cashewkern"
+  ]
+ },
+ {
+  "query": "Heidelbeeren",
+  "expect": [
+   "Heidelbeere roh"
+  ]
+ },
+ {
+  "query": "Erdbeeren",
+  "expect": [
+   "Erdbeere roh"
+  ]
+ },
+ {
+  "query": "Gurke",
+  "expect": [
+   "Gurke roh"
+  ]
+ },
+ {
+  "query": "Lasagne",
+  "expect": [
+   "Lasagne al forno, Teigwaren geschichtet mit Bechamel- und Bologneser Sauce, mit Käse überbacken"
+  ]
+ },
+ {
+  "query": "Käsekuchen",
+  "expect": [
+   "Käsekuchen/Quarkkuchen (Mürbeteig)",
+   "Käsekuchen/Quarkkuchen (Hefeteig)"
+  ]
+ },
+ {
+  "query": "Vanilleeis",
+  "expect": [
+   "Vanilleeis"
+  ]
+ },
+ {
+  "query": "Currywurst mit Pommes",
+  "expect": [
+   "Currywurst mit Pommes frites"
+  ]
+ },
+ {
+  "query": "Bratwurst gebraten",
+  "expect": [
+   "Bratwurst gebraten"
+  ]
+ },
+ {
+  "query": "Reis",
+  "expect": [
+   "Reis gekocht"
+  ]
+ },
+ {
+  "query": "Naturjoghurt",
+  "expect": [
+   "Joghurt mild, mind. 3,5 % Fett"
+  ]
+ },
+ {
+  "query": "Spaghetti gekocht",
+  "expect": [
+   "Teigwaren eifrei, gekocht",
+   "Eierteigwaren gekocht"
+  ]
+ }
+]

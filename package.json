@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test": "TZ=Europe/Berlin node --test \"tests/**/*.test.ts\"",
+    "bench": "node bench/run.ts",
     "preview": "vite preview",
     "deploy": "npm run build && gh-pages -d dist"
   },
@@ -25,6 +27,8 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "dexie": "^4.4.2",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.2.5",

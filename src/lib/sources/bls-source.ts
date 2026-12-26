@@ -11,13 +11,14 @@
 import type { FoodSource, FoodResult } from '../search'
 import { scoreAgainstQuery } from '../fuzzy'
 
-type BlsRow = [string, string, number, number, number, number]
+import type { BlsRow } from '../bls-match'
 
 let cache: BlsRow[] | null = null
 
-async function loadData(): Promise<BlsRow[]> {
+export async function loadBlsData(): Promise<BlsRow[]> {
   if (cache) return cache
-  const res = await fetch('/food-track/bls-data.json')
+  // BASE_URL follows the Vite "base" setting, so the app works under any path.
+  const res = await fetch(`${import.meta.env.BASE_URL}bls-data.json`)
   if (!res.ok) throw new Error('Could not load BLS data')
   const json = await res.json() as { v: number; foods: BlsRow[] }
   cache = json.foods
@@ -45,7 +46,7 @@ export const blsSource: FoodSource = {
   requiresApiKey: false,   // bundled — no key needed
 
   async search(query, _apiKey, language): Promise<FoodResult[]> {
-    const foods = await loadData()
+    const foods = await loadBlsData()
     // Search German names when language is DE (or unset), English names for EN
     const nameIdx = language === 'en' ? 1 : 0
 
